@@ -8,9 +8,12 @@ const { profileRouter } = require("./routers/profile.js");
 const { requestRouter } = require("./routers/request.js");
 const { userRouter } = require("./routers/user");
 const cors = require("cors");
+const http = require("node:http");
+const initializeSocket = require("./utils/socket.js");
+const { chatRouter } = require("./routers/chat.js");
 app.use(
    cors({
-      origin: process.env.Origin,
+      origin: "http://localhost:5173",
       credentials: true,
    }),
 );
@@ -20,9 +23,15 @@ app.use("/api/v1/", authRouter);
 app.use("/api/v1/", profileRouter);
 app.use("/api/v1/", requestRouter);
 app.use("/api/v1/", userRouter);
+app.use("/api/v1/", chatRouter);
+
+const server = http.createServer(app);
+
+initializeSocket(server);
+
 connectDb()
    .then(() => {
-      app.listen(process.env.PORT || 8080, () => {
+      server.listen(process.env.PORT || 8080, () => {
          console.log(`Server Start at ${process.env.PORT}`);
       });
    })

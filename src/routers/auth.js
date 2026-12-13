@@ -4,20 +4,18 @@ const authRouter = express.Router();
 const { validateSingup } = require("../utils/validator");
 const { User } = require("../models/user.js");
 const bcrypt = require("bcrypt");
+const {
+   loginLimiter,
+   singupLimiter,
+} = require("../middlewares/rate-limiter.js");
 
-authRouter.post("/singup", async (req, res) => {
+authRouter.post("/singup", singupLimiter, async (req, res) => {
    try {
       validateSingup(req);
-      const {
-         firstName,
-         lastName,
-         emailId,
-         password,
-         photoUrl = "",
-      } = req.body;
+      const { firstName, lastName, emailId, password } = req.body;
       const allReadyExistsUser = await User.findOne({ emailId: emailId });
       if (allReadyExistsUser) {
-         throw new Error("allready existes email address");
+         throw new Error("Email address is already registered...");
       }
       const passwordHash = await bcrypt.hash(password, 10);
       console.log("here");
@@ -26,7 +24,6 @@ authRouter.post("/singup", async (req, res) => {
          lastName,
          emailId,
          password: passwordHash,
-         photoUrl,
       });
       await user.save();
       res.json({
@@ -34,11 +31,13 @@ authRouter.post("/singup", async (req, res) => {
          data: user,
       });
    } catch (err) {
-      res.status(400).json({ Error: err.message });
+      res.status(400).json({
+         message: err.message,
+      });
    }
 });
 
-authRouter.post("/login", async (req, res) => {
+authRouter.post("/login", loginLimiter, async (req, res) => {
    try {
       const { emailId, password } = req.body;
       if (!validator.isEmail(emailId)) {
@@ -64,7 +63,9 @@ authRouter.post("/login", async (req, res) => {
          user,
       });
    } catch (err) {
-      res.status(400).json({ Error: err.message });
+      res.status(400).json({
+         messaage: err.message,
+      });
    }
 });
 
